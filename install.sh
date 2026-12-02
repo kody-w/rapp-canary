@@ -677,9 +677,14 @@ except: pass
             echo -e "  │  Your code: ${CYAN}${user_code}${NC}                  │"
             echo "  └─────────────────────────────────────────┘"
             echo ""
-            echo "  Opening browser to authorize..."
-
-            # Open browser
+            # The code goes on the clipboard and the browser waits for Enter, so the page never
+            # covers the code before it is read (the gh auth login and muse login pattern).
+            # Enter is read from the terminal itself: under curl | bash, stdin is the script.
+            printf '%s' "$user_code" | pbcopy 2>/dev/null && echo "  (copied to your clipboard: paste it on the page)"
+            if [[ -r /dev/tty ]] && { : < /dev/tty; } 2>/dev/null; then
+                printf "  Press Enter to open %s in your browser: " "$verify_uri"
+                read -r _ < /dev/tty || true
+            fi
             open "$verify_uri" 2>/dev/null || xdg-open "$verify_uri" 2>/dev/null || true
 
             echo "  Waiting for authorization..."
